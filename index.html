@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lista de Compras</title>
+
+<style>
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: linear-gradient(135deg, #e9f0ff, #f7f7f7);
+  margin: 0;
+  padding: 0;
+  color: #333;
+}
+
+.container {
+  max-width: 520px;
+  margin: auto;
+  padding: 20px;
+}
+
+.card {
+  background: #fff;
+  padding: 20px;
+  margin-top: 25px;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+  border: 1px solid #eee;
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 15px;
+  font-size: 22px;
+  color: #222;
+}
+
+input, button, select {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  font-size: 15px;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+  outline: none;
+  transition: 0.2s;
+}
+
+input:focus, select:focus {
+  border-color: #4a90e2;
+  box-shadow: 0 0 5px rgba(74,144,226,0.3);
+}
+
+button {
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+button:hover {
+  transform: scale(1.02);
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+button {
+  background: #28a745;
+  color: white;
+}
+
+button:hover {
+  background: #218838;
+}
+
+.list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+  font-size: 15px;
+}
+
+.delete {
+  background: #ff4d4d;
+  border: none;
+  color: white;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  width: auto;
+}
+
+.delete:hover {
+  background: #e60000;
+}
+
+.total {
+  font-weight: bold;
+  margin-top: 15px;
+  text-align: right;
+  font-size: 16px;
+  color: #222;
+}
+
+.small-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.small-buttons button {
+  width: 100%;
+  background: #007bff;
+}
+
+.small-buttons button:hover {
+  background: #0069d9;
+}
+
+.danger {
+  background: #dc3545 !important;
+}
+
+.danger:hover {
+  background: #b52a37 !important;
+}
+
+/* efeito de card moderno */
+.card {
+  backdrop-filter: blur(5px);
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+
+    <h2>Lista de Compras</h2>
+
+    <select id="listaSelect" onchange="trocarLista()"></select>
+
+    <button class="danger" onclick="apagarLista()">Apagar lista atual</button>
+
+    <input type="text" id="itemNome" placeholder="Nome do item">
+    <input type="number" id="itemPreco" placeholder="Preço">
+
+    <button onclick="adicionarItem()">Adicionar</button>
+
+    <div class="small-buttons">
+      <button onclick="salvarLista()">Salvar Lista</button>
+      <button onclick="novaLista()">Nova Lista</button>
+    </div>
+
+    <div id="lista"></div>
+
+    <p class="total" id="total">Total: 0</p>
+
+  </div>
+</div>
+
+<script>
+let itens = [];
+let listaAtual = "Nova lista";
+
+function getAllLists(){
+  return JSON.parse(localStorage.getItem("listas_meta") || "[]");
+}
+
+function saveAllLists(listas){
+  localStorage.setItem("listas_meta", JSON.stringify(listas));
+}
+
+function getNextListName(){
+  let listas = getAllLists();
+  let base = "Nova lista";
+
+  if(!listas.includes(base)) return base;
+
+  let i = 2;
+  while(listas.includes(base + " " + i)){
+    i++;
+  }
+
+  return base + " " + i;
+}
+
+function atualizarSelect(){
+  let select = document.getElementById("listaSelect");
+  let listas = getAllLists();
+
+  select.innerHTML = "";
+
+  listas.forEach(nome => {
+    let opt = document.createElement("option");
+    opt.value = nome;
+    opt.textContent = nome;
+    if(nome === listaAtual) opt.selected = true;
+    select.appendChild(opt);
+  });
+}
+
+function render(){
+  let lista = document.getElementById('lista');
+  lista.innerHTML = "";
+  let total = 0;
+
+  itens.forEach((item, index) => {
+    total += item.preco;
+
+    let div = document.createElement('div');
+    div.className = 'list-item';
+
+    div.innerHTML = `
+      <span>${item.nome} - ${item.preco}</span>
+      <button class="delete" onclick="removerItem(${index})">X</button>
+    `;
+
+    lista.appendChild(div);
+  });
+
+  document.getElementById('total').innerText = 'Total: ' + total;
+}
+
+function salvarAtual(){
+  localStorage.setItem(listaAtual, JSON.stringify(itens));
+}
+
+function carregarLista(){
+  let dados = localStorage.getItem(listaAtual);
+  itens = dados ? JSON.parse(dados) : [];
+  render();
+}
+
+function adicionarItem(){
+  let nome = document.getElementById('itemNome').value;
+  let preco = parseFloat(document.getElementById('itemPreco').value) || 0;
+
+  if(nome === '') return;
+
+  itens.push({nome, preco});
+
+  document.getElementById('itemNome').value = '';
+  document.getElementById('itemPreco').value = '';
+
+  render();
+  salvarAtual();
+}
+
+function removerItem(index){
+  itens.splice(index, 1);
+  render();
+  salvarAtual();
+}
+
+function salvarLista(){
+  let listas = getAllLists();
+
+  if(!listas.includes(listaAtual)){
+    listas.push(listaAtual);
+    saveAllLists(listas);
+  }
+
+  salvarAtual();
+  atualizarSelect();
+}
+
+function novaLista(){
+  let nome = getNextListName();
+
+  listaAtual = nome;
+  itens = [];
+
+  salvarAtual();
+
+  let listas = getAllLists();
+  if(!listas.includes(nome)){
+    listas.push(nome);
+    saveAllLists(listas);
+  }
+
+  atualizarSelect();
+  render();
+}
+
+function trocarLista(){
+  listaAtual = document.getElementById("listaSelect").value;
+  carregarLista();
+}
+
+function apagarLista(){
+  let listas = getAllLists();
+
+  listas = listas.filter(l => l !== listaAtual);
+  saveAllLists(listas);
+
+  localStorage.removeItem(listaAtual);
+
+  listaAtual = listas[0] || "Nova lista";
+
+  atualizarSelect();
+  carregarLista();
+}
+
+atualizarSelect();
+carregarLista();
+</script>
+
+</body>
+</html>
